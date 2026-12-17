@@ -1,0 +1,25 @@
+name: Build Facet Simulator
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Print Xcode version
+        run: xcodebuild -version && xcodebuild -showsdks | grep -i simulator
+      - name: Build simulator app
+        run: |
+          xcodebuild -project Facet.xcodeproj -scheme Facet -configuration Debug -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO CONFIGURATION_BUILD_DIR="$RUNNER_TEMP/build" build
+      - name: Package
+        run: |
+          cd "$RUNNER_TEMP/build" && zip -qr "$RUNNER_TEMP/Facet-simulator.zip" Facet.app && ls -lh "$RUNNER_TEMP/Facet-simulator.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Facet-simulator
+          path: ${{ runner.temp }}/Facet-simulator.zip
+          if-no-files-found: error
+          retention-days: 14
